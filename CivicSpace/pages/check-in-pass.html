@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Check-In Pass · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div class="bmh-card" style="max-width:520px;margin:0 auto;text-align:center;">
+    <h1>Event Entry &amp; Check-In Pass</h1>
+    <div id="checkin-box">Enter or select an invitation pass code via <code>?code=...</code></div>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "my-bookings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const code = new URLSearchParams(window.location.search).get("code");
+  const box = document.getElementById("checkin-box");
+  if (code) {
+    apiRequest(`/invitations/${encodeURIComponent(code)}/`).then((inv) => {
+      box.innerHTML = `
+        <p><strong>Event:</strong> ${escapeHtml(inv.event_title)}</p>
+        <p><strong>Date:</strong> ${escapeHtml(inv.event_date)} (${escapeHtml(inv.start_time)} – ${escapeHtml(inv.end_time)})</p>
+        <p><strong>Venue:</strong> ${escapeHtml(inv.location_text)}</p>
+        <img src="${escapeHtml(inv.qr_url)}" alt="Check-in QR" style="width:200px;height:200px;margin:12px auto;" />
+        <p><strong>Status:</strong> Verified Pass (${escapeHtml(inv.code)})</p>
+      `;
+    }).catch((err) => {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    });
+  }
+</script>
+
+</body>
+</html>

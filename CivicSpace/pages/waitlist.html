@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waitlist Management · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Waitlist Requests</h1>
+  <div id="wl-alert"></div>
+  <form id="wl-form" class="bmh-card" style="margin-bottom:24px;">
+    <h2 style="margin:0 0 10px;font-size:1.15rem;">Join Waitlist for an Unavailable Slot</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;">
+      <label>Hall<br/><select id="wl-hall" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></select></label>
+      <label>Date<br/><input id="wl-date" type="date" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Start Time<br/><input id="wl-start" type="time" value="10:00" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>End Time<br/><input id="wl-end" type="time" value="13:00" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+    </div>
+    <button type="submit" class="bmh-btn bmh-btn-primary" style="margin-top:12px;">Join Waitlist</button>
+  </form>
+  <div id="wl-list">Loading waitlist entries...</div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "waitlist" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, setButtonLoading, escapeHtml } from "../assets/js/api.js";
+  import { fetchHalls } from "../assets/js/data.js";
+  const hallSel = document.getElementById("wl-hall");
+  const dateInp = document.getElementById("wl-date");
+  dateInp.min = new Date().toISOString().split("T")[0];
+  dateInp.value = dateInp.min;
+  const form = document.getElementById("wl-form");
+  const alertBox = document.getElementById("wl-alert");
+  const listBox = document.getElementById("wl-list");
+
+  async function init() {
+    const halls = await fetchHalls();
+    hallSel.innerHTML = halls.map((h) => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join("");
+    await loadList();
+  }
+
+  async function loadList() {
+    try {
+      const data = await apiRequest("/waitlists/", { requireAuth: true });
+      const rows = Array.isArray(data) ? data : (data.results || []);
+      if (!rows.length) {
+        listBox.innerHTML = "<p>No waitlist requests found.</p>";
+        return;
+      }
+      listBox.innerHTML = `
+        <div class="bmh-table-wrap"><table><thead><tr><th>Position</th><th>Hall</th><th>Date</th><th>Slot</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          ${rows.map((r) => `
+            <tr>
+              <td>#${r.position}</td>
+              <td>${escapeHtml(r.hall_name)}</td>
+              <td>${escapeHtml(r.requested_date)}</td>
+              <td>${escapeHtml(r.start_time)} – ${escapeHtml(r.end_time)}</td>
+              <td>${escapeHtml(r.status)}</td>
+              <td>${["waiting","notified"].includes(r.status) ? `<button type="button" class="bmh-btn bmh-btn-outline wl-del" data-id="${r.id}" style="padding:5px 10px;font-size:0.8rem;">Cancel</button>` : ""}</td>
+            </tr>
+          `).join("")}
+        </tbody></table></div>
+      `;
+      listBox.querySelectorAll(".wl-del").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await apiRequest(`/waitlists/${b.dataset.id}/`, { method: "DELETE", requireAuth: true });
+          loadList();
+        });
+      });
+    } catch (err) {
+      listBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    alertBox.innerHTML = "";
+    const btn = form.querySelector("button[type='submit']");
+    setButtonLoading(btn, true, "Joining...");
+    try {
+      await apiRequest("/waitlists/", {
+        method: "POST",
+        body: {
+          hall: Number(hallSel.value),
+          requested_date: dateInp.value,
+          start_time: document.getElementById("wl-start").value,
+          end_time: document.getElementById("wl-end").value,
+        },
+        requireAuth: true,
+      });
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-success">Added to waitlist.</div>`;
+      await loadList();
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+
+  init();
+</script>
+
+</body>
+</html>

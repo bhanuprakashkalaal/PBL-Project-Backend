@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div class="bmh-card" style="max-width:480px;margin:0 auto;">
+    <h1 style="margin:0 0 8px;font-size:1.5rem;">Create Customer Account</h1>
+    <div id="reg-alert"></div>
+    <form id="reg-form">
+      <div style="margin-bottom:10px;"><label><strong>Full Name</strong><br/><input id="reg-name" type="text" required style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" /></label></div>
+      <div style="margin-bottom:10px;"><label><strong>Email</strong><br/><input id="reg-email" type="email" required style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" /></label></div>
+      <div style="margin-bottom:10px;"><label><strong>Phone Number</strong><br/><input id="reg-phone" type="text" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" /></label></div>
+      <div style="margin-bottom:10px;"><label><strong>Password (min 8 chars)</strong><br/><input id="reg-pass" type="password" required minlength="8" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" /></label></div>
+      <div style="margin-bottom:14px;"><label><strong>Confirm Password</strong><br/><input id="reg-confirm" type="password" required minlength="8" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" /></label></div>
+      <button type="submit" class="bmh-btn bmh-btn-primary" style="width:100%;">Register</button>
+    </form>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "login" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, setButtonLoading, escapeHtml } from "../assets/js/api.js";
+  const form = document.getElementById("reg-form");
+  const alertBox = document.getElementById("reg-alert");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    alertBox.innerHTML = "";
+    const btn = form.querySelector("button[type='submit']");
+    setButtonLoading(btn, true, "Creating account...");
+    try {
+      const data = await apiRequest("/accounts/register/", {
+        method: "POST",
+        body: {
+          full_name: document.getElementById("reg-name").value.trim(),
+          email: document.getElementById("reg-email").value.trim(),
+          phone_number: document.getElementById("reg-phone").value.trim(),
+          password: document.getElementById("reg-pass").value,
+          confirm_password: document.getElementById("reg-confirm").value,
+        },
+      });
+      window.location.href = data.redirect || "./customer-dashboard.html";
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+</script>
+
+</body>
+</html>

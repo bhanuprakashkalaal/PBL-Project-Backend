@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Invitation & QR Pass · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div class="bmh-card" style="max-width:560px;margin:0 auto;text-align:center;">
+    <div id="inv-pass-content">Loading invitation...</div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <a id="inv-qr-download" href="#" download class="bmh-btn bmh-btn-primary">Download QR PNG</a>
+      <button type="button" id="inv-copy-btn" class="bmh-btn bmh-btn-outline">Copy Link</button>
+      <button type="button" onclick="window.print()" class="bmh-btn bmh-btn-outline">Print</button>
+    </div>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "my-bookings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const code = new URLSearchParams(window.location.search).get("code");
+  const box = document.getElementById("inv-pass-content");
+  async function load() {
+    if (!code) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">Missing invitation code.</div>`;
+      return;
+    }
+    try {
+      const inv = await apiRequest(`/invitations/${encodeURIComponent(code)}/`);
+      document.getElementById("inv-qr-download").href = `${inv.qr_url}?download=1`;
+      box.innerHTML = `
+        <p style="color:var(--bmh-teal);font-weight:700;margin:0;">YOU ARE INVITED</p>
+        <h1 style="margin:6px 0;">${escapeHtml(inv.event_title)}</h1>
+        <p style="color:var(--bmh-muted);">${escapeHtml(inv.event_description || "")}</p>
+        <p><strong>Date:</strong> ${escapeHtml(inv.event_date)} · <strong>Time:</strong> ${escapeHtml(inv.start_time)} – ${escapeHtml(inv.end_time)}</p>
+        <p><strong>Location:</strong> ${escapeHtml(inv.location_text)}</p>
+        <p><strong>Host:</strong> ${escapeHtml(inv.organizer_name)}</p>
+        <img src="${escapeHtml(inv.qr_url)}" alt="Invitation QR Code" style="width:210px;height:210px;margin:14px auto;border:1px solid var(--bmh-border);padding:8px;border-radius:8px;" />
+        <small style="color:var(--bmh-muted);">Pass ID: ${escapeHtml(inv.code)}</small>
+      `;
+      document.getElementById("inv-copy-btn").addEventListener("click", () => {
+        navigator.clipboard?.writeText(window.location.href);
+        alert("Invitation link copied!");
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+  load();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Event Invitation · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Generate Event Invitation &amp; QR Code</h1>
+  <div id="inv-alert"></div>
+  <form id="inv-form" class="bmh-card" style="max-width:600px;">
+    <label>Confirmed / Completed Booking<br/><select id="inv-booking" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></select></label>
+    <label style="margin-top:10px;">Event Title<br/><input id="inv-title" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+    <label style="margin-top:10px;">Organizer Name<br/><input id="inv-org" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+    <label style="margin-top:10px;">Venue Location<br/><input id="inv-loc" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+    <label style="margin-top:10px;">Description<br/><textarea id="inv-desc" rows="3" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></textarea></label>
+    <button type="submit" class="bmh-btn bmh-btn-primary" style="margin-top:14px;">Generate Invitation &amp; QR Code</button>
+  </form>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "my-bookings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, setButtonLoading, escapeHtml } from "../assets/js/api.js";
+  const sel = document.getElementById("inv-booking");
+  const form = document.getElementById("inv-form");
+  const alertBox = document.getElementById("inv-alert");
+  let bookings = [];
+
+  async function init() {
+    try {
+      const res = await apiRequest("/bookings/", { requireAuth: true });
+      bookings = (Array.isArray(res) ? res : (res.results || [])).filter((b) => ["confirmed","completed"].includes(b.status));
+      if (!bookings.length) {
+        alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">You have no confirmed or completed bookings eligible for an invitation yet.</div>`;
+        return;
+      }
+      sel.innerHTML = bookings.map((b) => `<option value="${b.id}">${escapeHtml(b.reference)} — ${escapeHtml(b.event_name)} (${escapeHtml(b.event_date)})</option>`).join("");
+      const preset = new URLSearchParams(window.location.search).get("booking_id");
+      if (preset) sel.value = preset;
+      syncFields();
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function syncFields() {
+    const b = bookings.find((x) => String(x.id) === String(sel.value));
+    if (!b) return;
+    document.getElementById("inv-title").value = b.event_name;
+    document.getElementById("inv-org").value = b.contact_name;
+    document.getElementById("inv-loc").value = b.hall_detail?.name || "";
+  }
+
+  sel.addEventListener("change", syncFields);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button[type='submit']");
+    setButtonLoading(btn, true, "Generating...");
+    try {
+      const inv = await apiRequest("/invitations/", {
+        method: "POST",
+        body: {
+          booking_id: Number(sel.value),
+          event_title: document.getElementById("inv-title").value.trim(),
+          organizer_name: document.getElementById("inv-org").value.trim(),
+          location_text: document.getElementById("inv-loc").value.trim(),
+          event_description: document.getElementById("inv-desc").value.trim(),
+        },
+        requireAuth: true,
+      });
+      window.location.href = `./invitation-qr.html?code=${encodeURIComponent(inv.code)}`;
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+  init();
+</script>
+
+</body>
+</html>

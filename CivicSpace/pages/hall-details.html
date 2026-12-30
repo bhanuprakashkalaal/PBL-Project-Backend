@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hall Details · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div id="hall-detail-content">Loading hall details...</div>
+  <section style="margin-top:32px;">
+    <h2>Approved Reviews</h2>
+    <div id="hall-reviews-list"></div>
+  </section>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "halls" });
+  </script>
+  
+<script type="module">
+  import { fetchHallById } from "../assets/js/data.js";
+  import { apiRequest, escapeHtml, resolveImageUrl } from "../assets/js/api.js";
+  const id = new URLSearchParams(window.location.search).get("id");
+  const box = document.getElementById("hall-detail-content");
+  const revBox = document.getElementById("hall-reviews-list");
+  async function init() {
+    if (!id) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">Missing hall ID. <a href="./halls.html">Back to halls</a></div>`;
+      return;
+    }
+    try {
+      const h = await fetchHallById(id);
+      box.innerHTML = `
+        <div class="bmh-card" style="gap:20px;">
+          <img src="${resolveImageUrl(h.image_url)}" alt="${escapeHtml(h.name)}" style="width:100%;max-height:420px;object-fit:cover;border-radius:10px;" />
+          <h1>${escapeHtml(h.name)}</h1>
+          <p>${escapeHtml(h.description || "")}</p>
+          <p><strong>Location:</strong> ${escapeHtml(h.address || h.location)}, ${escapeHtml(h.city)}</p>
+          <p><strong>Capacity:</strong> ${h.capacity} guests · <strong>Rate:</strong> ₹${Number(h.hourly_price).toLocaleString()}/hr (Min ${h.min_booking_hours}h)</p>
+          <p><strong>Hours:</strong> ${escapeHtml(h.opening_time)} – ${escapeHtml(h.closing_time)}</p>
+          <p><strong>Facilities:</strong> ${escapeHtml((h.facilities || []).join(", "))}</p>
+          <p><strong>Accessibility:</strong> ${escapeHtml(h.accessibility_info || "Standard access")}</p>
+          <p><strong>Sustainability:</strong> Eco Score ${h.eco_score}/100 — ${escapeHtml(h.sustainability_info || "")}</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="bmh-btn bmh-btn-primary" href="./booking.html?hall_id=${h.id}">Book This Hall</a>
+            <a class="bmh-btn bmh-btn-outline" href="./detailed-estimate.html?hall_id=${h.id}">Detailed Estimate</a>
+          </div>
+        </div>
+      `;
+      const revs = await apiRequest(`/reviews/?hall_id=${h.id}`);
+      const list = Array.isArray(revs) ? revs : (revs.results || []);
+      revBox.innerHTML = list.length
+        ? list.map((r) => `<div class="bmh-card" style="margin-bottom:12px;"><strong>${escapeHtml(r.customer_name)} · ★ ${r.rating}/5</strong><p style="margin:6px 0 0;">${escapeHtml(r.comment)}</p></div>`).join("")
+        : `<p>No approved reviews yet.</p>`;
+    } catch (err) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">Hall not found or unavailable (${escapeHtml(err.message)}). <a href="./halls.html">Browse all halls</a></div>`;
+    }
+  }
+  init();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Confirmation · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div class="bmh-card" style="max-width:680px;">
+    <h1>Booking Confirmation &amp; Receipt</h1>
+    <div id="conf-details">Loading confirmation...</div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="button" onclick="window.print()" class="bmh-btn bmh-btn-outline">Print / Save Receipt</button>
+      <a href="./my-bookings.html" class="bmh-btn bmh-btn-primary">View My Bookings</a>
+      <a id="conf-inv-link" href="./create-invitation.html" class="bmh-btn bmh-btn-outline">Create Event Invitation</a>
+    </div>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "my-bookings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const params = new URLSearchParams(window.location.search);
+  const bookingId = params.get("booking_id");
+  const txn = params.get("txn");
+  const box = document.getElementById("conf-details");
+  async function load() {
+    try {
+      const b = await apiRequest(`/bookings/${bookingId}/`, { requireAuth: true });
+      if (b.id) {
+        document.getElementById("conf-inv-link").href = `./create-invitation.html?booking_id=${b.id}`;
+      }
+      box.innerHTML = `
+        <div class="bmh-alert bmh-alert-success">Booking Reference: <strong>${escapeHtml(b.reference)}</strong> · Status: <strong>${escapeHtml(b.status.toUpperCase())}</strong> · Payment: <strong>${escapeHtml(b.payment_status.toUpperCase())}</strong></div>
+        <p><strong>Hall:</strong> ${escapeHtml(b.hall_detail?.name || "")}</p>
+        <p><strong>Event:</strong> ${escapeHtml(b.event_name)} (${escapeHtml(b.event_type)}) · Guests: ${b.guest_count}</p>
+        <p><strong>Date &amp; Time:</strong> ${escapeHtml(b.event_date)} (${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)})</p>
+        <p><strong>Rental:</strong> ₹${escapeHtml(b.rental_amount)} · <strong>Additional:</strong> ₹${escapeHtml(b.additional_charges)} · <strong>Tax:</strong> ₹${escapeHtml(b.tax_amount)} · <strong>Deposit:</strong> ₹${escapeHtml(b.deposit_amount)}</p>
+        <p><strong>Total Paid / Payable:</strong> ₹${escapeHtml(b.total_amount)} ${txn ? `· Txn Ref: <code>${escapeHtml(txn)}</code>` : ""}</p>
+      `;
+    } catch (err) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+  load();
+</script>
+
+</body>
+</html>

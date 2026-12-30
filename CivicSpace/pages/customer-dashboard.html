@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Dashboard · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Customer Dashboard</h1>
+  <div id="dash-metrics" class="bmh-grid" style="margin-bottom:24px;"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+    <section class="bmh-card">
+      <h2 style="margin:0 0 10px;font-size:1.15rem;">Recent Notifications</h2>
+      <div id="dash-notifs">Loading...</div>
+    </section>
+    <section class="bmh-card">
+      <h2 style="margin:0 0 10px;font-size:1.15rem;">My Waitlist Requests</h2>
+      <div id="dash-waitlists">Loading...</div>
+    </section>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "dashboard" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  async function load() {
+    try {
+      const [bookingsRes, notifsRes, wlRes] = await Promise.all([
+        apiRequest("/bookings/", { requireAuth: true }),
+        apiRequest("/notifications/", { requireAuth: true }),
+        apiRequest("/waitlists/", { requireAuth: true }),
+      ]);
+      const bookings = Array.isArray(bookingsRes) ? bookingsRes : (bookingsRes.results || []);
+      const notifs = Array.isArray(notifsRes) ? notifsRes : (notifsRes.results || []);
+      const wls = Array.isArray(wlRes) ? wlRes : (wlRes.results || []);
+
+      const counts = {
+        total: bookings.length,
+        confirmed: bookings.filter((b) => b.status === "confirmed").length,
+        pending: bookings.filter((b) => b.status === "pending").length,
+        completed: bookings.filter((b) => b.status === "completed").length,
+        cancelled: bookings.filter((b) => b.status === "cancelled").length,
+      };
+      document.getElementById("dash-metrics").innerHTML = `
+        <div class="bmh-card"><strong>Total Bookings</strong><span style="font-size:1.6rem;font-weight:700;">${counts.total}</span></div>
+        <div class="bmh-card"><strong>Confirmed / Pending</strong><span style="font-size:1.6rem;font-weight:700;">${counts.confirmed} / ${counts.pending}</span></div>
+        <div class="bmh-card"><strong>Completed / Cancelled</strong><span style="font-size:1.6rem;font-weight:700;">${counts.completed} / ${counts.cancelled}</span></div>
+      `;
+
+      document.getElementById("dash-notifs").innerHTML = notifs.length
+        ? notifs.slice(0, 6).map((n) => `<p style="margin:6px 0;font-size:0.9rem;">${n.is_read ? "" : "<strong>[NEW]</strong> "}<strong>${escapeHtml(n.title)}</strong>: ${escapeHtml(n.message)}</p>`).join("")
+        : `<p>No notifications.</p>`;
+
+      document.getElementById("dash-waitlists").innerHTML = wls.length
+        ? wls.map((w) => `<p style="margin:6px 0;font-size:0.9rem;">#${w.position} <strong>${escapeHtml(w.hall_name)}</strong> on ${escapeHtml(w.requested_date)} (${escapeHtml(w.start_time)}–${escapeHtml(w.end_time)}) — <em>${escapeHtml(w.status)}</em></p>`).join("")
+        : `<p>No active waitlist entries.</p>`;
+    } catch (err) {
+      document.getElementById("dash-metrics").innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+  load();
+</script>
+
+</body>
+</html>

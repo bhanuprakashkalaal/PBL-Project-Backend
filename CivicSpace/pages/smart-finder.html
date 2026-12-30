@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Hall Finder · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Smart Hall Recommendation Engine</h1>
+  <form id="smart-finder-form" class="bmh-card" style="margin-bottom:24px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
+      <label>Event Type<br/><input id="sf-event-type" type="text" value="Community Event" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Guest Count<br/><input id="sf-guests" type="number" min="1" value="150" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Event Date<br/><input id="sf-date" type="date" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Duration (hours)<br/><input id="sf-duration" type="number" min="1" max="16" value="4" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Budget (₹)<br/><input id="sf-budget" type="number" min="0" placeholder="e.g. 25000" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Preferred Area<br/><input id="sf-area" type="text" placeholder="e.g. Indiranagar" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;align-items:center;">
+      <label><input type="checkbox" name="sf-facility" value="AC" /> AC</label>
+      <label><input type="checkbox" name="sf-facility" value="Stage" /> Stage</label>
+      <label><input type="checkbox" name="sf-facility" value="Sound System" /> Sound System</label>
+      <label><input type="checkbox" name="sf-facility" value="Parking" /> Parking</label>
+      <label><input type="checkbox" id="sf-eco" /> Prioritize Sustainability / Eco Score</label>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="submit" class="bmh-btn bmh-btn-primary">Get Recommendations</button>
+      <a href="./compare.html" class="bmh-btn bmh-btn-outline">Open Comparison</a>
+    </div>
+  </form>
+  <div id="smart-finder-results" class="bmh-grid"></div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "smart-finder" });
+  </script>
+  <script type="module" src="../assets/js/smart-finder.js"></script>
+</body>
+</html>

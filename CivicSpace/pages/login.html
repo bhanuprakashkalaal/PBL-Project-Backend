@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div class="bmh-card" style="max-width:460px;margin:0 auto;">
+    <h1 style="margin:0 0 8px;font-size:1.5rem;">Sign In to CivicSpace</h1>
+    <p style="margin:0 0 16px;color:var(--bmh-muted);">Access your bookings, payments, waitlists, or admin tools.</p>
+    <div id="login-alert"></div>
+    <form id="login-form">
+      <div style="margin-bottom:12px;">
+        <label for="login-email"><strong>Email</strong></label><br/>
+        <input id="login-email" type="email" required style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      </div>
+      <div style="margin-bottom:16px;">
+        <label for="login-password"><strong>Password</strong></label><br/>
+        <input id="login-password" type="password" required style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      </div>
+      <button type="submit" class="bmh-btn bmh-btn-primary" style="width:100%;">Sign In</button>
+    </form>
+    <p style="margin-top:14px;font-size:0.9rem;">New here? <a href="./register.html">Create an account</a></p>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "login" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, setButtonLoading, escapeHtml } from "../assets/js/api.js";
+  const form = document.getElementById("login-form");
+  const alertBox = document.getElementById("login-alert");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    alertBox.innerHTML = "";
+    const btn = form.querySelector("button[type='submit']");
+    setButtonLoading(btn, true, "Signing in...");
+    try {
+      const data = await apiRequest("/accounts/login/", {
+        method: "POST",
+        body: {
+          email: document.getElementById("login-email").value.trim(),
+          password: document.getElementById("login-password").value,
+        },
+      });
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next");
+      window.location.href = next || data.redirect || "./customer-dashboard.html";
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Select Date &amp; Time Slot · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    <h1>Real-Time Hall Availability (4–8 Hour Event Blocks)</h1>
+    <div class="bmh-card" style="margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+        <div>
+          <label for="booking-hall-select"><strong>Select Hall</strong></label><br/>
+          <select id="booking-hall-select" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;"></select>
+        </div>
+        <div>
+          <label for="booking-date-input"><strong>Event Date</strong></label><br/>
+          <input id="booking-date-input" type="date" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;" />
+        </div>
+        <div>
+          <label for="booking-duration-select"><strong>Slot Duration (4–8 hrs)</strong></label><br/>
+          <select id="booking-duration-select" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;">
+            <option value="4" selected>4 Hours (Half-Day)</option>
+            <option value="5">5 Hours</option>
+            <option value="6">6 Hours</option>
+            <option value="7">7 Hours</option>
+            <option value="8">8 Hours (Full-Day)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="availability-slots" class="bmh-slot-grid" style="margin-top:16px;"></div>
+      <p id="availability-status" style="margin:12px 0 0;color:var(--bmh-muted);"></p>
+
+      <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="continue-to-form-btn" class="bmh-btn bmh-btn-primary" disabled>Continue to Booking Form</button>
+        <button type="button" id="auto-waitlist-btn" class="bmh-btn bmh-btn-outline" disabled>Join Waitlist Automatically</button>
+      </div>
+    </div>
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { initAvailabilityPage } from "../assets/js/booking.js";
+    initAvailabilityPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browse Halls · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1 style="margin:0 0 16px;">Community Halls Directory</h1>
+  <form id="hall-filter-form" class="bmh-card" style="margin-bottom:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+    <input id="f-search" type="text" placeholder="Search hall or keyword..." style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+    <input id="f-location" type="text" placeholder="Area / Location" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+    <input id="f-capacity" type="number" min="1" placeholder="Min guests" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+    <input id="f-max-price" type="number" min="0" placeholder="Max ₹ / hr" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+    <input id="f-facility" type="text" placeholder="Facility (e.g. AC, Stage)" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+    <select id="f-sort" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;">
+      <option value="">Default Sort</option>
+      <option value="price_asc">Price: Low to High</option>
+      <option value="price_desc">Price: High to Low</option>
+      <option value="rating_desc">Highest Rated</option>
+    </select>
+    <button type="submit" class="bmh-btn bmh-btn-primary">Apply Filters</button>
+  </form>
+  <div id="halls-grid" class="bmh-grid"></div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "halls" });
+  </script>
+  
+<script type="module">
+  import { fetchHalls } from "../assets/js/data.js";
+  import { escapeHtml, resolveImageUrl } from "../assets/js/api.js";
+  const grid = document.getElementById("halls-grid");
+  const form = document.getElementById("hall-filter-form");
+  async function load() {
+    const halls = await fetchHalls({
+      search: document.getElementById("f-search").value,
+      location: document.getElementById("f-location").value,
+      min_capacity: document.getElementById("f-capacity").value,
+      max_price: document.getElementById("f-max-price").value,
+      facility: document.getElementById("f-facility").value,
+      sort: document.getElementById("f-sort").value,
+    });
+    if (!halls.length) {
+      grid.innerHTML = "<p>No halls match your filters.</p>";
+      return;
+    }
+    grid.innerHTML = halls.map((h) => `
+      <article class="bmh-card">
+        <div>
+          <img class="bmh-card-img" src="${resolveImageUrl(h.image_url)}" alt="${escapeHtml(h.name)}" />
+          <h3 style="margin:12px 0 6px;">${escapeHtml(h.name)}</h3>
+          <p style="margin:0 0 6px;color:var(--bmh-muted);font-size:0.9rem;">${escapeHtml(h.location)}, ${escapeHtml(h.city)} · Capacity ${h.capacity}</p>
+          <p style="margin:0 0 6px;font-size:0.88rem;">Facilities: ${escapeHtml((h.facilities || []).join(", "))}</p>
+          <p style="margin:0;font-weight:700;color:var(--bmh-teal);">₹${Number(h.hourly_price).toLocaleString()} / hr ${h.average_rating ? `· ★ ${h.average_rating} (${h.review_count})` : ""}</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="bmh-btn bmh-btn-outline" href="./hall-details.html?id=${h.id}">Details</a>
+          <a class="bmh-btn bmh-btn-primary" href="./booking.html?hall_id=${h.id}">Check Availability</a>
+        </div>
+      </article>
+    `).join("");
+  }
+  form.addEventListener("submit", (e) => { e.preventDefault(); load(); });
+  load();
+</script>
+
+</body>
+</html>

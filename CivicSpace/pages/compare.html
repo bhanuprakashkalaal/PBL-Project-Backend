@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare Halls · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Compare Community Halls (Up to 3)</h1>
+  <div class="bmh-card" style="margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+    <label>Add Hall<br/><select id="compare-hall-select" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></select></label>
+    <button type="button" id="compare-add-btn" class="bmh-btn bmh-btn-primary">Add to Comparison</button>
+    <label>Estimate Hours<br/><input id="compare-hours" type="number" min="1" max="16" value="4" style="width:90px;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+  </div>
+  <div id="compare-table-container"></div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "compare" });
+  </script>
+  <script type="module" src="../assets/js/compare.js"></script>
+</body>
+</html>

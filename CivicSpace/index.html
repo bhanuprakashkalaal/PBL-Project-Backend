@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicSpace · BookMyHall — Community Hall Booking &amp; Management</title>
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <section class="bmh-hero">
+    <div class="bmh-container bmh-hero-grid">
+      <div>
+        <p style="text-transform:uppercase;letter-spacing:0.08em;font-size:0.8rem;opacity:0.85;margin:0 0 8px;">Intelligent Community Hall Booking</p>
+        <h1 style="margin:0 0 14px;font-size:clamp(1.8rem,3.5vw,2.75rem);line-height:1.15;">Reserve Neighborhood Halls With Real-Time Availability</h1>
+        <p style="margin:0 0 22px;opacity:0.92;">Compare capacities, check live slot availability, generate digital QR invitations, and manage bookings seamlessly.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="./pages/halls.html" class="bmh-btn bmh-btn-primary">Explore Halls</a>
+          <a href="./pages/smart-finder.html" class="bmh-btn bmh-btn-outline" style="background:#fff;">Smart Hall Finder</a>
+        </div>
+      </div>
+      <div>
+        <img src="./assets/images/hero-hall.png" alt="CivicSpace Community Hall" class="bmh-hero-img" />
+      </div>
+    </div>
+  </section>
+  <main class="bmh-container" style="padding-top:36px;">
+    <h2 style="margin:0 0 18px;">Featured Community Halls</h2>
+    <div id="featured-halls-grid" class="bmh-grid"></div>
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

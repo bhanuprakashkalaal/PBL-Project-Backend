@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Dashboard · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Administrator Operations Console</h1>
+  <div id="admin-alert"></div>
+  <div id="admin-metrics" class="bmh-grid" style="margin-bottom:24px;"></div>
+
+  <section class="bmh-card" style="margin-bottom:24px;">
+    <h2 style="margin:0 0 12px;">Add New Hall</h2>
+    <form id="admin-add-hall-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+      <input id="ah-name" type="text" placeholder="Hall Name" required style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      <input id="ah-loc" type="text" placeholder="Location" required style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      <input id="ah-cap" type="number" min="1" placeholder="Capacity" required style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      <input id="ah-price" type="number" min="0" step="0.01" placeholder="Hourly Price (₹)" required style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      <input id="ah-fac" type="text" placeholder="Facilities (comma sep)" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+      <button type="submit" class="bmh-btn bmh-btn-primary">Create Hall</button>
+    </form>
+  </section>
+
+  <section class="bmh-card" style="margin-bottom:24px;">
+    <h2 style="margin:0 0 12px;">Bookings Management</h2>
+    <div id="admin-bookings-wrap">Loading...</div>
+  </section>
+
+  <section class="bmh-card">
+    <h2 style="margin:0 0 12px;">Pending Reviews Moderation</h2>
+    <div id="admin-reviews-wrap">Loading...</div>
+  </section>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "dashboard" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const alertBox = document.getElementById("admin-alert");
+
+  async function loadAdmin() {
+    try {
+      const data = await apiRequest("/admin/overview/", { requireAuth: true });
+      const m = data.metrics;
+      document.getElementById("admin-metrics").innerHTML = `
+        <div class="bmh-card"><strong>Halls (Active)</strong><span style="font-size:1.5rem;font-weight:700;">${m.total_halls} (${m.active_halls})</span></div>
+        <div class="bmh-card"><strong>Customers</strong><span style="font-size:1.5rem;font-weight:700;">${m.total_customers}</span></div>
+        <div class="bmh-card"><strong>Bookings (Pending)</strong><span style="font-size:1.5rem;font-weight:700;">${m.total_bookings} (${m.pending_bookings})</span></div>
+        <div class="bmh-card"><strong>Verified Revenue</strong><span style="font-size:1.5rem;font-weight:700;">₹${m.revenue}</span></div>
+      `;
+
+      const bRows = data.bookings || [];
+      document.getElementById("admin-bookings-wrap").innerHTML = `
+        <div class="bmh-table-wrap"><table><thead><tr><th>Ref</th><th>Hall</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+          ${bRows.map((b) => `
+            <tr>
+              <td>${escapeHtml(b.reference)}</td>
+              <td>${escapeHtml(b.hall_detail?.name || "")}</td>
+              <td>${escapeHtml(b.customer_email || "")}</td>
+              <td>${escapeHtml(b.event_date)}</td>
+              <td>₹${escapeHtml(b.total_amount)}</td>
+              <td>${escapeHtml(b.status)}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="bmh-btn bmh-btn-primary adm-b" data-id="${b.id}" data-act="approve" style="padding:4px 8px;font-size:0.78rem;">Approve</button>
+                <button type="button" class="bmh-btn bmh-btn-outline adm-b" data-id="${b.id}" data-act="reject" style="padding:4px 8px;font-size:0.78rem;">Reject</button>
+                <button type="button" class="bmh-btn bmh-btn-outline adm-b" data-id="${b.id}" data-act="complete" style="padding:4px 8px;font-size:0.78rem;">Complete</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody></table></div>
+      `;
+
+      document.querySelectorAll(".adm-b").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await apiRequest(`/admin/bookings/${btn.dataset.id}/decision/`, {
+            method: "POST",
+            body: { action: btn.dataset.act },
+            requireAuth: true,
+          });
+          loadAdmin();
+        });
+      });
+
+      const rRows = data.pending_reviews || [];
+      document.getElementById("admin-reviews-wrap").innerHTML = rRows.length
+        ? rRows.map((r) => `
+            <div style="border-bottom:1px solid var(--bmh-border);padding:8px 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div><strong>${escapeHtml(r.hall_name)}</strong> · ★ ${r.rating}/5 by ${escapeHtml(r.customer_name)}<br/><span>${escapeHtml(r.comment)}</span></div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="bmh-btn bmh-btn-primary adm-r" data-id="${r.id}" data-st="approved" style="padding:4px 10px;font-size:0.8rem;">Approve</button>
+                <button type="button" class="bmh-btn bmh-btn-outline adm-r" data-id="${r.id}" data-st="rejected" style="padding:4px 10px;font-size:0.8rem;">Reject</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p>No pending reviews.</p>`;
+
+      document.querySelectorAll(".adm-r").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await apiRequest(`/admin/reviews/${btn.dataset.id}/moderate/`, {
+            method: "POST",
+            body: { status: btn.dataset.st },
+            requireAuth: true,
+          });
+          loadAdmin();
+        });
+      });
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">Admin access required or error loading overview: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("admin-add-hall-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiRequest("/halls/", {
+        method: "POST",
+        body: {
+          name: document.getElementById("ah-name").value.trim(),
+          location: document.getElementById("ah-loc").value.trim(),
+          capacity: Number(document.getElementById("ah-cap").value),
+          hourly_price: document.getElementById("ah-price").value,
+          facilities: document.getElementById("ah-fac").value.split(",").map((s) => s.trim()).filter(Boolean),
+        },
+        requireAuth: true,
+      });
+      e.target.reset();
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-success">Hall created.</div>`;
+      loadAdmin();
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  });
+
+  loadAdmin();
+</script>
+
+</body>
+</html>

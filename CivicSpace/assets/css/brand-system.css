@@ -1,0 +1,50 @@
+:root {
+  --bmh-navy: #0f2942;
+  --bmh-navy-dark: #081826;
+  --bmh-teal: #0e7c7b;
+  --bmh-teal-hover: #0a6362;
+  --bmh-teal-soft: #e6f4f4;
+  --bmh-bg: #f5f8fa;
+  --bmh-surface: #ffffff;
+  --bmh-text: #16222f;
+  --bmh-muted: #526477;
+  --bmh-border: #d9e2ec;
+  --bmh-success: #157347;
+  --bmh-warning: #9a6700;
+  --bmh-danger: #b42318;
+
+  --bmh-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --bmh-radius-sm: 6px;
+  --bmh-radius-md: 12px;
+  --bmh-radius-lg: 18px;
+  --bmh-shadow-sm: 0 2px 8px rgba(15, 41, 66, 0.06);
+  --bmh-shadow-md: 0 10px 28px rgba(15, 41, 66, 0.10);
+  --bmh-container-max: 1280px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  font-family: var(--bmh-font);
+  color: var(--bmh-text);
+  background-color: var(--bmh-bg);
+  line-height: 1.55;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.bmh-container {
+  width: 100%;
+  max-width: var(--bmh-container-max);
+  margin: 0 auto;
+  padding-inline: 20px;
+}

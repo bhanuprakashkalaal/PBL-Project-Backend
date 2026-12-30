@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Details · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Booking Details &amp; Review</h1>
+  <div id="bd-content" class="bmh-card" style="margin-bottom:20px;">Loading...</div>
+  <div id="bd-review-card" class="bmh-card" style="display:none;">
+    <h2 style="margin:0 0 10px;">Submit Review (Completed Booking)</h2>
+    <form id="bd-review-form">
+      <label>Rating (1–5)<br/><select id="rev-rating" style="padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></label><br/><br/>
+      <label>Review Comment<br/><textarea id="rev-comment" rows="3" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></textarea></label><br/>
+      <button type="submit" class="bmh-btn bmh-btn-primary" style="margin-top:10px;">Submit Review</button>
+    </form>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "my-bookings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const id = new URLSearchParams(window.location.search).get("id");
+  const box = document.getElementById("bd-content");
+  async function load() {
+    try {
+      const b = await apiRequest(`/bookings/${id}/`, { requireAuth: true });
+      box.innerHTML = `
+        <p><strong>Reference:</strong> ${escapeHtml(b.reference)} · <strong>Status:</strong> ${escapeHtml(b.status)} · <strong>Payment:</strong> ${escapeHtml(b.payment_status)}</p>
+        <p><strong>Hall:</strong> ${escapeHtml(b.hall_detail?.name || "")} · <strong>Event:</strong> ${escapeHtml(b.event_name)}</p>
+        <p><strong>Date &amp; Time:</strong> ${escapeHtml(b.event_date)} (${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)}) · <strong>Guests:</strong> ${b.guest_count}</p>
+        <p><strong>Total:</strong> ₹${escapeHtml(b.total_amount)} (Rental ₹${escapeHtml(b.rental_amount)}, Additional ₹${escapeHtml(b.additional_charges)}, Tax ₹${escapeHtml(b.tax_amount)}, Deposit ₹${escapeHtml(b.deposit_amount)})</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+          <a href="./booking-confirmation.html?booking_id=${b.id}" class="bmh-btn bmh-btn-outline">Receipt View</a>
+          ${["confirmed","completed"].includes(b.status) ? `<a href="./create-invitation.html?booking_id=${b.id}" class="bmh-btn bmh-btn-primary">Invitation &amp; QR</a>` : ""}
+        </div>
+      `;
+      if (b.status === "completed" && !b.has_review) {
+        const revCard = document.getElementById("bd-review-card");
+        revCard.style.display = "block";
+        document.getElementById("bd-review-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          await apiRequest("/reviews/", {
+            method: "POST",
+            body: { booking_id: Number(b.id), rating: Number(document.getElementById("rev-rating").value), comment: document.getElementById("rev-comment").value.trim() },
+            requireAuth: true,
+          });
+          alert("Review submitted for moderation.");
+          load();
+        });
+      }
+    } catch (err) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+  load();
+</script>
+
+</body>
+</html>

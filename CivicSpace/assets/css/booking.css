@@ -1,0 +1,25 @@
+.bmh-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.bmh-slot {
+  padding: 10px 12px;
+  border-radius: var(--bmh-radius-sm);
+  border: 1px solid var(--bmh-border);
+  background: #e67853;
+  cursor: pointer;
+  font-size: 0.88rem;
+  text-align: center;
+}
+.bmh-slot.available:hover, .bmh-slot.selected {
+  border-color: var(--bmh-teal);
+  background: rgb(99, 165, 226);
+  font-weight: 600;
+}
+.bmh-slot.booked, .bmh-slot.blocked {
+  background: #ffffff;
+  color: #6b7280;
+  cursor: not-allowed;
+}

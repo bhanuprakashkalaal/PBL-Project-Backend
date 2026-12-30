@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detailed Cost Estimate · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Detailed Booking Cost Estimate</h1>
+  <form id="est-form" class="bmh-card" style="margin-bottom:20px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;">
+      <label>Hall<br/><select id="est-hall" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></select></label>
+      <label>Date<br/><input id="est-date" type="date" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Start<br/><input id="est-start" type="time" value="10:00" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>End<br/><input id="est-end" type="time" value="14:00" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+      <label>Extra Services (₹)<br/><input id="est-extra" type="number" min="0" value="0" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label>
+    </div>
+    <label style="display:block;margin-top:10px;"><input id="est-equip" type="checkbox" /> Include AV / Sound Equipment (₹500/hr)</label>
+    <button type="submit" class="bmh-btn bmh-btn-primary" style="margin-top:12px;">Calculate Estimate</button>
+  </form>
+  <div id="est-output" class="bmh-card">Select parameters and click Calculate Estimate.</div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "halls" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  import { fetchHalls } from "../assets/js/data.js";
+  const hallSel = document.getElementById("est-hall");
+  const dateInp = document.getElementById("est-date");
+  dateInp.min = new Date().toISOString().split("T")[0];
+  dateInp.value = dateInp.min;
+  const out = document.getElementById("est-output");
+
+  async function calc() {
+    try {
+      const d = await apiRequest("/bookings/estimate/", {
+        method: "POST",
+        body: {
+          hall_id: Number(hallSel.value),
+          event_date: dateInp.value,
+          start_time: document.getElementById("est-start").value,
+          end_time: document.getElementById("est-end").value,
+          include_equipment: document.getElementById("est-equip").checked,
+          extra_services: Number(document.getElementById("est-extra").value || 0),
+        },
+      });
+      out.innerHTML = `
+        <h2 style="margin:0 0 10px;">${escapeHtml(d.hall_name)} (${d.hours} hrs)</h2>
+        <p><strong>Non-Refundable Hall Rental:</strong> ₹${d.rental_amount}</p>
+        <p><strong>Non-Refundable Cleaning Fee:</strong> ₹${d.cleaning_fee} · <strong>Equipment:</strong> ₹${d.equipment_fee} · <strong>Extra:</strong> ₹${d.extra_services}</p>
+        <p><strong>Tax (${d.tax_rate_percent}%):</strong> ₹${d.tax_amount}</p>
+        <p><strong>Refundable Security Deposit:</strong> ₹${d.deposit_amount}</p>
+        <hr/>
+        <p style="font-size:1.15rem;"><strong>Final Payable Total:</strong> ₹${d.total_amount}</p>
+      `;
+    } catch (err) {
+      out.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  (async () => {
+    const halls = await fetchHalls();
+    hallSel.innerHTML = halls.map((h) => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join("");
+    const preset = new URLSearchParams(window.location.search).get("hall_id");
+    if (preset) hallSel.value = preset;
+    calc();
+  })();
+
+  document.getElementById("est-form").addEventListener("submit", (e) => { e.preventDefault(); calc(); });
+</script>
+
+</body>
+</html>

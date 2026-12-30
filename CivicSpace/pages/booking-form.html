@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Form · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    <h1>Event &amp; Contact Details</h1>
+    <div id="bf-alert"></div>
+    <div style="display:grid;grid-template-columns:1.3fr 0.7fr;gap:24px;">
+      <form id="booking-submit-form" class="bmh-card">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <label>Hall<br/>
+            <select id="bf-hall" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></select>
+          </label>
+          <label>Event Date<br/>
+            <input id="bf-date" type="date" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label>Start Time<br/>
+            <input id="bf-start" type="time" step="1800" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label>Duration (4–8 Hours)<br/>
+            <select id="bf-duration" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;">
+              <option value="4" selected>4 Hours</option>
+              <option value="5">5 Hours</option>
+              <option value="6">6 Hours</option>
+              <option value="7">7 Hours</option>
+              <option value="8">8 Hours</option>
+            </select>
+          </label>
+          <label>End Time (Auto-Calculated)<br/>
+            <input id="bf-end" type="time" readonly required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;background:var(--bmh-surface-alt,#f5f7fa);" />
+          </label>
+          <label>Event Name<br/>
+            <input id="bf-event-name" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label>Event Type<br/>
+            <input id="bf-event-type" type="text" value="Community Gathering" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label>Guest Count<br/>
+            <input id="bf-guests" type="number" min="1" value="80" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label>Contact Name<br/>
+            <input id="bf-contact-name" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label>Contact Phone<br/>
+            <input id="bf-contact-phone" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+          <label style="grid-column:1 / -1;">Contact Email<br/>
+            <input id="bf-contact-email" type="email" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" />
+          </label>
+        </div>
+
+        <label style="display:block;margin-top:10px;">
+          <input id="bf-equipment" type="checkbox" /> Include AV / Sound Equipment (₹500/hr)
+        </label>
+        <label style="display:block;margin-top:10px;">Special Requirements<br/>
+          <textarea id="bf-requirements" rows="3" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;"></textarea>
+        </label>
+        <button id="bf-submit-btn" type="submit" class="bmh-btn bmh-btn-primary" style="margin-top:14px;">
+          Submit Booking &amp; Proceed to Payment
+        </button>
+      </form>
+
+      <aside class="bmh-card">
+        <h2 style="margin:0 0 10px;font-size:1.15rem;">Live Server Price Breakdown</h2>
+        <div id="bf-estimate-box">Calculating...</div>
+      </aside>
+    </div>
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { initBookingFormPage } from "../assets/js/booking.js";
+    initBookingFormPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Bookings · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+    <h1 style="margin:0;">My Bookings</h1>
+    <a href="./booking.html" class="bmh-btn bmh-btn-primary">+ New Booking</a>
+  </div>
+  <div id="my-bookings-list">Loading bookings...</div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "my-bookings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const box = document.getElementById("my-bookings-list");
+  async function load() {
+    try {
+      const data = await apiRequest("/bookings/", { requireAuth: true });
+      const rows = Array.isArray(data) ? data : (data.results || []);
+      if (!rows.length) {
+        box.innerHTML = `<div class="bmh-card"><p>No bookings yet. <a href="./booking.html">Book a hall</a>.</p></div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="bmh-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Ref</th><th>Hall</th><th>Event</th><th>Date &amp; Slot</th><th>Total</th><th>Status</th><th>Payment</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map((b) => `
+                <tr>
+                  <td><strong>${escapeHtml(b.reference)}</strong></td>
+                  <td>${escapeHtml(b.hall_detail?.name || "")}</td>
+                  <td>${escapeHtml(b.event_name)}</td>
+                  <td>${escapeHtml(b.event_date)} (${escapeHtml(b.start_time)}–${escapeHtml(b.end_time)})</td>
+                  <td>₹${escapeHtml(b.total_amount)}</td>
+                  <td>${escapeHtml(b.status)}</td>
+                  <td>${escapeHtml(b.payment_status)}</td>
+                  <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <a class="bmh-btn bmh-btn-outline" style="padding:5px 10px;font-size:0.8rem;" href="./booking-details.html?id=${b.id}">Details</a>
+                    ${b.payment_status !== "paid" && !["cancelled","rejected"].includes(b.status) ? `<a class="bmh-btn bmh-btn-primary" style="padding:5px 10px;font-size:0.8rem;" href="./payment.html?booking_id=${b.id}">Pay</a>` : ""}
+                    ${["confirmed","completed"].includes(b.status) ? `<a class="bmh-btn bmh-btn-outline" style="padding:5px 10px;font-size:0.8rem;" href="./create-invitation.html?booking_id=${b.id}">Invite</a>` : ""}
+                    ${!["cancelled","completed","rejected"].includes(b.status) ? `<button type="button" class="bmh-btn bmh-btn-outline cancel-b" data-id="${b.id}" style="padding:5px 10px;font-size:0.8rem;">Cancel</button>` : ""}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+      box.querySelectorAll(".cancel-b").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Cancel this booking?")) return;
+          await apiRequest(`/bookings/${btn.dataset.id}/cancel/`, { method: "POST", body: { reason: "Cancelled by customer" }, requireAuth: true });
+          load();
+        });
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+  load();
+</script>
+
+</body>
+</html>

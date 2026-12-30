@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account Settings · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Profile &amp; Account Settings</h1>
+  <div id="set-alert"></div>
+  <form id="set-form" class="bmh-card" style="max-width:480px;">
+    <label>Full Name<br/><input id="set-name" type="text" required style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label><br/>
+    <label>Phone Number<br/><input id="set-phone" type="text" style="width:100%;padding:8px;border:1px solid var(--bmh-border);border-radius:6px;" /></label><br/>
+    <button type="submit" class="bmh-btn bmh-btn-primary" style="margin-top:10px;">Save Profile</button>
+  </form>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "settings" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, setButtonLoading, escapeHtml } from "../assets/js/api.js";
+  const form = document.getElementById("set-form");
+  const alertBox = document.getElementById("set-alert");
+  (async () => {
+    try {
+      const me = await apiRequest("/accounts/me/", { requireAuth: true });
+      document.getElementById("set-name").value = me.full_name || "";
+      document.getElementById("set-phone").value = me.phone_number || "";
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  })();
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button[type='submit']");
+    setButtonLoading(btn, true, "Saving...");
+    try {
+      await apiRequest("/accounts/me/", {
+        method: "PATCH",
+        body: { full_name: document.getElementById("set-name").value.trim(), phone_number: document.getElementById("set-phone").value.trim() },
+        requireAuth: true,
+      });
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-success">Profile updated.</div>`;
+    } catch (err) {
+      alertBox.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
+</script>
+
+</body>
+</html>

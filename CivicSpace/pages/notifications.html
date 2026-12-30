@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+    <h1 style="margin:0;">Notifications</h1>
+    <button type="button" id="mark-all-read-btn" class="bmh-btn bmh-btn-outline">Mark All Read</button>
+  </div>
+  <div id="notif-list">Loading...</div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "notifications" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, escapeHtml } from "../assets/js/api.js";
+  const box = document.getElementById("notif-list");
+  async function load() {
+    try {
+      const res = await apiRequest("/notifications/", { requireAuth: true });
+      const items = Array.isArray(res) ? res : (res.results || []);
+      if (!items.length) {
+        box.innerHTML = "<p>No notifications yet.</p>";
+        return;
+      }
+      box.innerHTML = items.map((n) => `
+        <div class="bmh-card" style="margin-bottom:10px;opacity:${n.is_read ? "0.75" : "1"};">
+          <div>
+            <strong>${escapeHtml(n.title)}</strong> <small style="color:var(--bmh-muted);">(${escapeHtml(n.notif_type)})</small>
+            <p style="margin:6px 0 0;">${escapeHtml(n.message)}</p>
+          </div>
+          ${!n.is_read ? `<div><button type="button" class="bmh-btn bmh-btn-outline n-read" data-id="${n.id}" style="padding:5px 10px;font-size:0.8rem;">Mark Read</button></div>` : ""}
+        </div>
+      `).join("");
+      box.querySelectorAll(".n-read").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await apiRequest(`/notifications/${btn.dataset.id}/read/`, { method: "POST", requireAuth: true });
+          load();
+        });
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+  document.getElementById("mark-all-read-btn").addEventListener("click", async () => {
+    await apiRequest("/notifications/read-all/", { method: "POST", requireAuth: true });
+    load();
+  });
+  load();
+</script>
+
+</body>
+</html>

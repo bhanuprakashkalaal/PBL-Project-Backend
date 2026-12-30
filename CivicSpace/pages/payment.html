@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment · CivicSpace BookMyHall</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <link rel="stylesheet" href="../assets/css/booking.css" />
+  <link rel="stylesheet" href="../assets/css/compare.css" />
+  <link rel="stylesheet" href="../assets/css/smart-finder.css" />
+</head>
+<body>
+  <header id="bmh-site-header" class="bmh-header"></header>
+  <main class="bmh-container" style="padding-top:28px;padding-bottom:28px;">
+    
+  <h1>Complete Booking Payment</h1>
+  <div class="bmh-card" style="max-width:580px;">
+    <p style="background:#fff8eb;border:1px solid #f5d08a;padding:10px 12px;border-radius:6px;font-size:0.88rem;">
+      <strong>Demonstration Notice:</strong> When gateway API keys are not configured in <code>.env</code>, payments run in clearly labelled <strong>Simulation / Demo Mode</strong> without transferring real money.
+    </p>
+    <div id="pay-booking-summary">Loading booking...</div>
+    <div id="pay-alert"></div>
+    <div style="margin:12px 0;">
+      <label for="pay-method"><strong>Payment Method</strong></label><br/>
+      <select id="pay-method" style="width:100%;padding:9px;border:1px solid var(--bmh-border);border-radius:6px;">
+        <option value="demo_upi">Demo UPI (Simulation)</option>
+        <option value="demo_card">Demo Card (Simulation)</option>
+        <option value="cash">Cash / Counter Demonstration</option>
+        <option value="razorpay">Razorpay Online</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="button" id="pay-confirm-btn" class="bmh-btn bmh-btn-primary">Confirm Payment</button>
+      <button type="button" id="pay-fail-btn" class="bmh-btn bmh-btn-outline">Simulate Failed Payment</button>
+    </div>
+  </div>
+
+  </main>
+  <footer id="bmh-site-footer" class="bmh-footer"></footer>
+  <script type="module">
+    import { renderShell } from "../assets/js/app.js";
+    renderShell({ activeNav: "booking" });
+  </script>
+  
+<script type="module">
+  import { apiRequest, setButtonLoading, escapeHtml } from "../assets/js/api.js";
+  const bookingId = new URLSearchParams(window.location.search).get("booking_id");
+  const summaryEl = document.getElementById("pay-booking-summary");
+  const alertEl = document.getElementById("pay-alert");
+  const confirmBtn = document.getElementById("pay-confirm-btn");
+  const failBtn = document.getElementById("pay-fail-btn");
+
+  async function loadBooking() {
+    if (!bookingId) {
+      summaryEl.innerHTML = `<div class="bmh-alert bmh-alert-error">Missing booking_id.</div>`;
+      return;
+    }
+    try {
+      const b = await apiRequest(`/bookings/${bookingId}/`, { requireAuth: true });
+      summaryEl.innerHTML = `
+        <p><strong>Reference:</strong> ${escapeHtml(b.reference)} · <strong>Hall:</strong> ${escapeHtml(b.hall_detail?.name || "")}</p>
+        <p><strong>Date &amp; Time:</strong> ${escapeHtml(b.event_date)} (${escapeHtml(b.start_time)} – ${escapeHtml(b.end_time)})</p>
+        <p style="font-size:1.1rem;"><strong>Total Payable:</strong> ₹${escapeHtml(b.total_amount)} (Includes ₹${escapeHtml(b.deposit_amount)} refundable deposit)</p>
+      `;
+    } catch (err) {
+      summaryEl.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  async function runPayment(simulateFailure = false) {
+    alertEl.innerHTML = "";
+    setButtonLoading(confirmBtn, true, "Verifying...");
+    failBtn.disabled = true;
+    try {
+      const order = await apiRequest("/payments/create/", {
+        method: "POST",
+        body: { booking_id: Number(bookingId), method: document.getElementById("pay-method").value },
+        requireAuth: true,
+      });
+      const verified = await apiRequest("/payments/verify/", {
+        method: "POST",
+        body: { transaction_ref: order.transaction_ref, simulate_failure: simulateFailure },
+        requireAuth: true,
+      });
+      if (verified.status === "failed") {
+        alertEl.innerHTML = `<div class="bmh-alert bmh-alert-error">Payment failed (${escapeHtml(verified.transaction_ref)}). Booking remains pending.</div>`;
+      } else {
+        window.location.href = `./booking-confirmation.html?booking_id=${bookingId}&txn=${encodeURIComponent(verified.transaction_ref)}`;
+      }
+    } catch (err) {
+      alertEl.innerHTML = `<div class="bmh-alert bmh-alert-error">${escapeHtml(err.message)}</div>`;
+    } finally {
+      setButtonLoading(confirmBtn, false);
+      failBtn.disabled = false;
+    }
+  }
+
+  confirmBtn.addEventListener("click", () => runPayment(false));
+  failBtn.addEventListener("click", () => runPayment(true));
+  loadBooking();
+</script>
+
+</body>
+</html>
